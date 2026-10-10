@@ -41,6 +41,7 @@ import type {
 import { normalizePluginThreadRowStatus } from "@get-bb/plugin-sdk/internal/composer-customization-validation";
 import { resetCrashedPluginSlots } from "@/components/plugin/PluginSlotMount";
 import { closePluginBrowserViews } from "@/components/browser/plugin-browser-view-ids";
+import { clearPluginOpenTabListeners } from "@/components/plugin/pluginOpenTabListeners";
 import { getDesktopBrowserApi } from "@/lib/bb-desktop";
 import { runWithPluginDomIsolationAsync } from "./foreign-dom-mutation-guard";
 import {
@@ -454,6 +455,7 @@ export interface PluginFrontendReconcileDeps {
   setLoadingPlugins: (pluginIds: readonly string[]) => void;
   settlePluginLoad: (pluginId: string) => void;
   closePluginBrowserViews: (pluginId: string) => void;
+  clearPluginOpenTabListeners: (pluginId: string) => void;
   beginSlotBatch: () => () => void;
   flushSlotBatch: () => void;
   warn: (message: string) => void;
@@ -570,6 +572,7 @@ async function deactivateCommittedGeneration(
     return [];
   }
   const failures = await disposeGeneration(pluginId, active, deps);
+  deps.clearPluginOpenTabListeners(pluginId);
   clearPluginThreadRowStatuses(pluginId);
   state.activeGenerations.delete(pluginId);
   state.appliedHashes.delete(pluginId);
@@ -1161,6 +1164,7 @@ const browserReconcileDeps: PluginFrontendReconcileDeps = {
   removeRegistrations: removePluginSlotRegistrations,
   setLoadingPlugins: setLoadingPluginFrontends,
   settlePluginLoad: settleLoadingPluginFrontend,
+  clearPluginOpenTabListeners,
   closePluginBrowserViews: (pluginId) =>
     closePluginBrowserViews({
       desktopBrowser: getDesktopBrowserApi(),

@@ -80,6 +80,7 @@ it.each(["initial connect", "reconnect", "reload notification"])(
       setLoadingPlugins: () => {},
       settlePluginLoad: () => {},
       closePluginBrowserViews: () => {},
+      clearPluginOpenTabListeners: () => {},
       beginSlotBatch: () => () => {},
       flushSlotBatch: () => {},
       warn: () => {},

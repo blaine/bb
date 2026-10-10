@@ -52,6 +52,7 @@ function deps(
     restoredLazyParts: () => [],
     whenScreenPainted: () => Promise.resolve(),
     closePluginBrowserViews: () => {},
+    clearPluginOpenTabListeners: () => {},
   };
 }
 
