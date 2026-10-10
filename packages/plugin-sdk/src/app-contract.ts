@@ -659,8 +659,10 @@ export interface ExperimentalPluginBrowserToolbarActionProps {
   /**
    * Owner of the Browser tab. In a thread's side panel it is the thread id. On
    * the New thread screen and plugin pages it is an opaque panel key that is
-   * not a thread id. Pass it with `tabId` as the `threadId` of
-   * `sdk.experimental_desktopBrowsers` calls to reach this tab.
+   * not a thread id. When the action renders in a plugin's
+   * `experimental_BrowserView` it is `plugin-view:<pluginId>`. Pass it with
+   * `tabId` as the `threadId` of `sdk.experimental_desktopBrowsers` calls to
+   * reach this tab.
    */
   threadId: string;
   /** Browser tab currently rendering the action. */
@@ -6330,9 +6332,10 @@ export interface ExperimentalBrowserViewProps {
    */
   viewKey: string;
   /**
-   * HTTP(S) URL loaded when the view is first created. Later changes are
-   * ignored; use another `viewKey` to show another page. Other schemes
-   * render an error card.
+   * HTTP(S) URL that creates the view. The view follows this prop until the
+   * first render with an HTTP(S) URL and ignores later changes; use another
+   * `viewKey` to show another page. Until then, an error card renders, so
+   * `""` is safe while settings load.
    */
   url: string;
   /** `"full"` (default) shows bb's browser toolbar; `"none"` shows only the page. */
@@ -6355,8 +6358,9 @@ export interface ExperimentalBrowserViewProps {
  */
 export interface ExperimentalBrowserViews {
   /**
-   * Close one of this plugin's views and discard its page. A mounted view
-   * with that key reloads from its `url`. Invalid keys are ignored.
+   * Close one of this plugin's views and discard its page. A view with that
+   * key that is still mounted reloads from the URL it was first mounted
+   * with, not its current `url` prop. Invalid keys are ignored.
    */
   close(viewKey: string): void;
 }

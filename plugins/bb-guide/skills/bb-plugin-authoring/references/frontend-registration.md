@@ -375,11 +375,13 @@ title and icon for a picker. Keys are `bb--core/<id>` and `<pluginId>/<id>`.
 ### A control in the Browser toolbar
 
 `app.slots.experimental_browserToolbarAction` renders a component beside the
-address bar of every built-in Browser tab. The component receives the tab's
-owner as `threadId`, current `tabId`, top-level `url`, and `isCompactViewport`
-state. `threadId` is a thread id only in a thread's side panel; on the New
-thread screen and plugin pages it is an opaque panel key. Pass it with `tabId`
-to `sdk.experimental_desktopBrowsers` calls; do not treat it as a thread.
+address bar of every built-in Browser tab and every `experimental_BrowserView`
+with full chrome. The component receives the tab's owner as `threadId`,
+current `tabId`, top-level `url`, and `isCompactViewport` state. `threadId` is
+a thread id only in a thread's side panel; on the New thread screen and plugin
+pages it is an opaque panel key, and in a plugin's browser view it is
+`plugin-view:<pluginId>`. Pass it with `tabId` to
+`sdk.experimental_desktopBrowsers` calls; do not treat it as a thread.
 Use these host-provided values to scope actions to the visible tab; do not infer
 the active Browser from global state.
 
