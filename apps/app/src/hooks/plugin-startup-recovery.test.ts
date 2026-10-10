@@ -79,6 +79,7 @@ it.each(["initial connect", "reconnect", "reload notification"])(
       removeRegistrations: () => {},
       setLoadingPlugins: () => {},
       settlePluginLoad: () => {},
+      closePluginBrowserViews: () => {},
       beginSlotBatch: () => () => {},
       flushSlotBatch: () => {},
       warn: () => {},

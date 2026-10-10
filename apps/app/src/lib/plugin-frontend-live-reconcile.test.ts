@@ -51,6 +51,7 @@ function deps(
     priorityPluginIds: () => [],
     restoredLazyParts: () => [],
     whenScreenPainted: () => Promise.resolve(),
+    closePluginBrowserViews: () => {},
   };
 }
 

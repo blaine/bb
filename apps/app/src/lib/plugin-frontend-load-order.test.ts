@@ -71,6 +71,7 @@ function makeDeps(
     removeRegistrations: vi.fn(),
     setLoadingPlugins: vi.fn(),
     settlePluginLoad: vi.fn(),
+    closePluginBrowserViews: vi.fn(),
     warn: vi.fn(),
     priorityPluginIds: () => [],
     restoredLazyParts: () => [],
