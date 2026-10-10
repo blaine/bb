@@ -55,6 +55,8 @@ import { VoiceInputTextarea } from "@/components/promptbox/VoiceInputTextarea";
 import { PluginProviderModelPicker } from "@/components/plugin/PluginProviderModelPicker";
 import { PluginPermissionModePicker } from "@/components/plugin/PluginPermissionModePicker";
 import { LazyPluginThreadChat } from "@/components/plugin/LazyPluginThreadChat";
+import { LazyPluginBrowserView } from "@/components/plugin/LazyPluginBrowserView";
+import { usePluginBrowserViews } from "@/components/plugin/usePluginBrowserViews";
 import { PluginThreadTitle } from "@/components/plugin/PluginThreadTitle";
 import { ThreadStatusGlyph } from "@/components/thread/ThreadStatusGlyph";
 import { PluginUrlLink } from "@/components/plugin/PluginUrlLink";
@@ -253,6 +255,8 @@ export const pluginSdkAppImplementation = {
   experimental_InfoList: InfoList,
   experimental_lazy: lazyComponent,
   experimental_InfoListRow: PluginInfoListRow,
+  experimental_BrowserView: LazyPluginBrowserView,
+  experimental_useBrowserViews: usePluginBrowserViews,
   experimental_useSidebarThreads: useSidebarThreads,
   experimental_useThread: useThreadState,
   experimental_useConversationOutline: useConversationOutline,

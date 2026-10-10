@@ -190,6 +190,13 @@ export const experimental_useRpcRefresh = runtimeFunction(
   "experimental_useRpcRefresh",
 );
 
+export const experimental_BrowserView = runtimeComponent(
+  "experimental_BrowserView",
+);
+export const experimental_useBrowserViews = runtimeFunction(
+  "experimental_useBrowserViews",
+);
+
 export const useRpc = runtimeFunction("useRpc");
 export const useRealtime = runtimeFunction("useRealtime");
 export const useRealtimeConnectionState = runtimeFunction(

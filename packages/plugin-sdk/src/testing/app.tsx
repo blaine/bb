@@ -153,6 +153,8 @@ import {
   type StandardSchemaV1InferInput,
   type MarkdownProps,
   type UrlLinkProps,
+  type ExperimentalBrowserViewProps,
+  type ExperimentalBrowserViews,
   type ExperimentalFileLinkProps,
   type ExperimentalFileOpenOptions,
   type ExperimentalSettingsTarget,
@@ -1690,6 +1692,27 @@ function TestSourceCode({
  * Stand-in for the host-owned diff viewer: emits the raw patch in a
  * recognizable wrapper carrying the resolved presentation.
  */
+function TestBrowserView({
+  viewKey,
+  url,
+  chrome = "full",
+  className,
+}: ExperimentalBrowserViewProps) {
+  return (
+    <div
+      data-testid="bb-browser-view"
+      data-view-key={viewKey}
+      data-url={url}
+      data-chrome={chrome}
+      className={className}
+    />
+  );
+}
+
+const INERT_BROWSER_VIEWS: ExperimentalBrowserViews = Object.freeze({
+  close() {},
+});
+
 function TestDiff({
   patch,
   path,
@@ -2181,6 +2204,10 @@ const testPluginSdkApp = {
   experimental_PanelTabIcon: TestPanelTabIcon,
   experimental_InfoList: TestInfoList,
   experimental_InfoListRow: TestInfoListRow,
+  experimental_BrowserView: TestBrowserView,
+  experimental_useBrowserViews(): ExperimentalBrowserViews {
+    return INERT_BROWSER_VIEWS;
+  },
   experimental_useSidebarThreads: useTestSidebarThreads,
   experimental_useThread(threadId): ExperimentalThreadState {
     return (
