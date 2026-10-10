@@ -1984,7 +1984,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
         summary:
           "Use bb's own chat, prompt box, and pickers inside plugin pages. With this, a plugin can:",
         bullets: [
-          "Embed a thread, a prompt box for new or existing threads, or a voice textarea",
+          "Embed a thread, a prompt box, a live web page, or a voice textarea",
           "Render Markdown with images from a skill folder, or show code, diffs, and file links",
           "Open app links with device approval, remember allowed apps, and revoke approvals in Settings",
           "Add or override app icons while matching bb's styling",
@@ -2047,6 +2047,12 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "BbNavigate.experimental_openFilePreview",
           "BbNavigate.experimental_openFileExternally",
           "experimental_useCanOpenFileExternally",
+          "experimental_BrowserView",
+          "ExperimentalBrowserViewProps",
+          "ExperimentalBrowserViewNavigation",
+          "ExperimentalBrowserViewOpenTabRequest",
+          "experimental_useBrowserViews",
+          "ExperimentalBrowserViews",
         ],
         firstParty: [
           "Account Pooler [Experimental]",

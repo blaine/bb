@@ -83,3 +83,18 @@ describe("surface cross-references", () => {
     expect(dangling).toEqual([]);
   });
 });
+
+describe("surface card copy", () => {
+  it("lists the browser view on the host components card", () => {
+    expect(SURFACES_BY_ID.get("host-components")?.apiSymbols).toEqual(
+      expect.arrayContaining([
+        "experimental_BrowserView",
+        "ExperimentalBrowserViewProps",
+        "ExperimentalBrowserViewNavigation",
+        "ExperimentalBrowserViewOpenTabRequest",
+        "experimental_useBrowserViews",
+        "ExperimentalBrowserViews",
+      ]),
+    );
+  });
+});
