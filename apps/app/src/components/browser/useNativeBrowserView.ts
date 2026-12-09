@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type RefObject,
 } from "react";
 import type {
@@ -14,6 +15,8 @@ import type {
   BbDesktopBrowserViewBounds,
 } from "@bb/desktop-contract";
 import { getDesktopBrowserApi } from "@/lib/bb-desktop";
+import { useLatestRef } from "@bb/shared-ui/hooks/use-latest-ref";
+import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
 import { BROWSER_VIEW_BOUNDS_SYNC_EVENT } from "@/lib/browser-view-bounds-sync";
 import { useIsBrowserDimmingModalOpen } from "@/hooks/useBrowserDimmingModal";
 import {
@@ -72,6 +75,40 @@ interface SyncPlacementArgs {
   force: boolean;
 }
 
+interface AttachedBrowserViewIdentityStore {
+  subscribe: (listener: () => void) => () => void;
+  get: () => AttachedBrowserViewIdentity | null;
+  set: (identity: AttachedBrowserViewIdentity | null) => void;
+}
+
+interface BrowserControlState {
+  tabId: string;
+  threadId: string;
+  control: BbDesktopBrowserControl | null;
+}
+
+function createAttachedBrowserViewIdentityStore(): AttachedBrowserViewIdentityStore {
+  let identity: AttachedBrowserViewIdentity | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get() {
+      return identity;
+    },
+    set(next) {
+      identity = next;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+  };
+}
+
 export function useNativeBrowserView({
   viewId,
   ownerId,
@@ -91,18 +128,29 @@ export function useNativeBrowserView({
   const { isOwner, generation, claim } = useBrowserViewMount(viewId);
   const slotRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<BbDesktopBrowserState | null>(null);
-  const [control, setControl] = useState<BbDesktopBrowserControl | null>(null);
+  const [controlState, setControlState] = useState<BrowserControlState>({
+    tabId: viewId,
+    threadId: ownerId,
+    control: null,
+  });
+  let control = controlState.control;
+  if (controlState.tabId !== viewId || controlState.threadId !== ownerId) {
+    control = null;
+    setControlState({ tabId: viewId, threadId: ownerId, control: null });
+  }
   const [currentUrl, setCurrentUrl] = useState(initialUrl);
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null);
-  const [attachedIdentity, setAttachedIdentity] =
-    useState<AttachedBrowserViewIdentity | null>(null);
+  const [attachedIdentityStore] = useState(
+    createAttachedBrowserViewIdentityStore,
+  );
+  const attachedIdentity = useSyncExternalStore(
+    attachedIdentityStore.subscribe,
+    attachedIdentityStore.get,
+  );
   const initialUrlRef = useRef(initialUrl);
-  const shouldAttachExistingOnlyRef = useRef(shouldAttachExistingOnly);
-  shouldAttachExistingOnlyRef.current = shouldAttachExistingOnly;
-  const onStateRef = useRef(onState);
-  onStateRef.current = onState;
-  const onOpenTabRef = useRef(onOpenTab);
-  onOpenTabRef.current = onOpenTab;
+  const shouldAttachExistingOnlyRef = useLatestRef(shouldAttachExistingOnly);
+  const onStateRef = useLatestRef(onState);
+  const onOpenTabRef = useLatestRef(onOpenTab);
   const hasOpenTabHandler = onOpenTab !== null;
   const lastSentBoundsRef = useRef<BbDesktopBrowserViewBounds | null>(null);
   const isShownRef = useRef(false);
@@ -112,14 +160,13 @@ export function useNativeBrowserView({
   useEffect(() => {
     let current = true;
     let receivedEvent = false;
-    setControl(null);
-    const accept = (next: {
-      tabId: string;
-      threadId: string;
-      control: BbDesktopBrowserControl | null;
-    }) => {
+    const accept = (next: BrowserControlState) => {
       if (current && next.tabId === viewId && next.threadId === ownerId)
-        setControl(next.control);
+        setControlState({
+          tabId: next.tabId,
+          threadId: next.threadId,
+          control: next.control,
+        });
     };
     const unsubscribe = desktopBrowser?.onControl?.((next) => {
       if (next.tabId !== viewId || next.threadId !== ownerId) return;
@@ -205,7 +252,7 @@ export function useNativeBrowserView({
       bounds: initialBounds,
       visible: false,
     });
-    setAttachedIdentity({ environmentId, generation, ownerId, viewId });
+    attachedIdentityStore.set({ environmentId, generation, ownerId, viewId });
     const unsubscribeState = desktopBrowser.onState((nextState) => {
       if (nextState.tabId !== viewId) {
         return;
@@ -242,14 +289,17 @@ export function useNativeBrowserView({
       window.removeEventListener("resize", markHostResizing);
       unsubscribeSnapshot?.();
       visibilityCoordinator?.release(viewId);
-      setAttachedIdentity(null);
+      attachedIdentityStore.set(null);
     };
   }, [
+    attachedIdentityStore,
     desktopBrowser,
     environmentId,
     generation,
     isOwner,
+    onStateRef,
     ownerId,
+    shouldAttachExistingOnlyRef,
     syncInitialBounds,
     viewId,
     visibilityCoordinator,
@@ -265,20 +315,17 @@ export function useNativeBrowserView({
       }
       onOpenTabRef.current?.({ url: request.url });
     });
-  }, [desktopBrowser, hasOpenTabHandler, isOwner, viewId]);
+  }, [desktopBrowser, hasOpenTabHandler, isOwner, onOpenTabRef, viewId]);
 
   useEffect(() => {
     const element = slotRef.current;
     if (element === null || desktopBrowser === null || !isOwner) {
       return;
     }
-    const observer = new ResizeObserver(() => {
-      syncBoundsIfChanged();
+    return observeSharedResize(element, {
+      read: () => undefined,
+      write: syncBoundsIfChanged,
     });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
   }, [desktopBrowser, isOwner, syncBoundsIfChanged]);
 
   useEffect(() => {
@@ -340,10 +387,8 @@ export function useNativeBrowserView({
     attachedIdentity.ownerId === ownerId &&
     attachedIdentity.viewId === viewId;
   const [isClipped, setIsClipped] = useState(false);
-  const isDimmedRef = useRef(isDimmed);
-  isDimmedRef.current = isDimmed;
-  const isClippedRef = useRef(isClipped);
-  isClippedRef.current = isClipped;
+  const isDimmedRef = useLatestRef(isDimmed);
+  const isClippedRef = useLatestRef(isClipped);
   const isPlacementTracked =
     isOwner &&
     desktopBrowser !== null &&
@@ -428,9 +473,11 @@ export function useNativeBrowserView({
     visibilityCoordinator.show(viewId, syncBounds, { focus: false });
     isShownRef.current = true;
     setSnapshotUrl(null);
+    const latestIsDimmed = isDimmedRef;
+    const latestIsClipped = isClippedRef;
     return () => {
       isShownRef.current = false;
-      if (isDimmedRef.current || isClippedRef.current) {
+      if (latestIsDimmed.current || latestIsClipped.current) {
         desktopBrowser?.captureSnapshot?.(viewId);
       } else {
         setSnapshotUrl(null);
@@ -439,6 +486,8 @@ export function useNativeBrowserView({
     };
   }, [
     desktopBrowser,
+    isClippedRef,
+    isDimmedRef,
     isOwner,
     isVisible,
     syncBounds,

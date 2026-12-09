@@ -17,11 +17,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@bb/shared-ui/hover-card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@bb/shared-ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
 import {
   Select,
   SelectContent,

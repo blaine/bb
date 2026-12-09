@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { BbDesktopBrowserTarget } from "@bb/desktop-contract";
 import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
+import { useLatestRef } from "@bb/shared-ui/hooks/use-latest-ref";
 import {
   BrowserView,
   type BrowserViewHandle,
@@ -59,8 +60,7 @@ export function BrowserTabContent({
   const isPointerCoarse = usePointerCoarse();
   const existingOnlyRef = useRef(existingOnly);
   const desktopTargetRef = useRef(desktopTarget);
-  const onUpdateRef = useRef(onUpdate);
-  onUpdateRef.current = onUpdate;
+  const onUpdateRef = useLatestRef(onUpdate);
 
   const shouldAttachExistingOnly = useCallback(() => {
     const target = desktopTargetRef.current;
@@ -74,7 +74,7 @@ export function BrowserTabContent({
     ({ url, title }: BrowserViewNavigation) => {
       onUpdateRef.current({ tabId, url, title });
     },
-    [tabId],
+    [onUpdateRef, tabId],
   );
 
   useEffect(() => {

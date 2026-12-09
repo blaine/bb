@@ -113,6 +113,8 @@ function liveDeps(): PluginFrontendReconcileDeps {
     removeRegistrations: removePluginSlotRegistrations,
     setLoadingPlugins: setLoadingPluginFrontends,
     settlePluginLoad: settleLoadingPluginFrontend,
+    closePluginBrowserViews: vi.fn(),
+    clearPluginOpenTabListeners: vi.fn(),
     beginSlotBatch: () => beginPluginSlotBatch({ maxHoldMs: 150 }),
     flushSlotBatch: flushPluginSlotChanges,
     warn: vi.fn(),

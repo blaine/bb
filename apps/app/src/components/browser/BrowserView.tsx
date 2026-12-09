@@ -41,6 +41,9 @@ import {
   type AppShortcutPresentation,
 } from "@/lib/app-keybindings";
 import { isLocalOnlyUrl } from "@/lib/loopback-hostname";
+import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { useLatestRef } from "@bb/shared-ui/hooks/use-latest-ref";
+import { sliceUtf16Head } from "@bb/text-utils";
 import { PluginBrowserToolbarActions } from "@/components/plugin/PluginBrowserToolbarActions";
 import {
   BrowserChromeIconButton,
@@ -304,7 +307,7 @@ function BrowserPageLoadError({
             Open externally
           </button>
         </div>
-        <p className="max-w-full truncate pt-1 font-mono text-[11px] text-subtle-foreground">
+        <p className="max-w-full truncate pt-1 font-mono text-2xs text-subtle-foreground">
           {errorText}
         </p>
       </div>
@@ -343,34 +346,35 @@ export function BrowserView({
   } = useBrowserHistory(ownerId);
   const [addressDraft, setAddressDraft] = useState(initialUrl);
   const [isEditing, setIsEditing] = useState(false);
-  const [isPageFocusPending, setIsPageFocusPending] = useState(false);
+  const [pageFocusRequest, setPageFocusRequest] = useState(0);
+  const handledPageFocusRequestRef = useRef(0);
   const [isFindOpen, setIsFindOpen] = useState(false);
-  const isFindOpenRef = useRef(false);
-  isFindOpenRef.current = isFindOpen;
+  const isFindOpenRef = useLatestRef(isFindOpen);
   const [findQuery, setFindQuery] = useState("");
   const [findMatches, setFindMatches] = useState<BrowserFindMatches | null>(
     null,
   );
-  const onNavigateRef = useRef(onNavigate);
-  onNavigateRef.current = onNavigate;
-  const recordVisitRef = useRef(recordVisit);
-  recordVisitRef.current = recordVisit;
+  const onNavigateRef = useLatestRef(onNavigate);
+  const recordVisitRef = useLatestRef(recordVisit);
   const lastSeenStateRef = useRef<BbDesktopBrowserState | null>(null);
-  const handleState = useCallback((nextState: BbDesktopBrowserState) => {
-    const lastSeenState = lastSeenStateRef.current;
-    if (
-      lastSeenState !== null &&
-      (lastSeenState.url !== nextState.url ||
-        (nextState.isLoading && !lastSeenState.isLoading))
-    ) {
-      setFindMatches(null);
-    }
-    lastSeenStateRef.current = nextState;
-    onNavigateRef.current({ url: nextState.url, title: nextState.title });
-    if (!nextState.isLoading && nextState.url.length > 0) {
-      recordVisitRef.current({ url: nextState.url, title: nextState.title });
-    }
-  }, []);
+  const handleState = useCallback(
+    (nextState: BbDesktopBrowserState) => {
+      const lastSeenState = lastSeenStateRef.current;
+      if (
+        lastSeenState !== null &&
+        (lastSeenState.url !== nextState.url ||
+          (nextState.isLoading && !lastSeenState.isLoading))
+      ) {
+        setFindMatches(null);
+      }
+      lastSeenStateRef.current = nextState;
+      onNavigateRef.current({ url: nextState.url, title: nextState.title });
+      if (!nextState.isLoading && nextState.url.length > 0) {
+        recordVisitRef.current({ url: nextState.url, title: nextState.title });
+      }
+    },
+    [onNavigateRef, recordVisitRef],
+  );
   const {
     desktopBrowser,
     slotRef,
@@ -417,16 +421,17 @@ export function BrowserView({
         matches: result.matches,
       });
     });
+    const latestIsFindOpen = isFindOpenRef;
     return () => {
       unsubscribe?.();
-      if (isFindOpenRef.current) {
+      if (latestIsFindOpen.current) {
         desktopBrowser.stopFindInPage?.({
           tabId: viewId,
           action: "clearSelection",
         });
       }
     };
-  }, [desktopBrowser, viewId]);
+  }, [desktopBrowser, isFindOpenRef, viewId]);
 
   useImperativeHandle(
     ref,
@@ -444,16 +449,16 @@ export function BrowserView({
   );
 
   useLayoutEffect(() => {
-    if (!isPageFocusPending) return;
+    if (pageFocusRequest === handledPageFocusRequestRef.current) return;
     if (!canShow || !canRunBrowserCommands || hasPageLoadError || isDimmed) {
-      setIsPageFocusPending(false);
+      handledPageFocusRequestRef.current = pageFocusRequest;
       return;
     }
     if (!isVisible) return;
-    setIsPageFocusPending(false);
+    handledPageFocusRequestRef.current = pageFocusRequest;
     desktopBrowser?.focus?.(viewId);
   }, [
-    isPageFocusPending,
+    pageFocusRequest,
     canShow,
     canRunBrowserCommands,
     hasPageLoadError,
@@ -482,7 +487,7 @@ export function BrowserView({
       setIsEditing(false);
       addressInputRef.current?.blur();
       desktopBrowser?.navigate({ tabId: viewId, url });
-      setIsPageFocusPending(true);
+      setPageFocusRequest((request) => request + 1);
     },
     [desktopBrowser, setCurrentUrl, viewId],
   );
@@ -497,8 +502,8 @@ export function BrowserView({
 
   const handleAddressKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.nativeEvent.isComposing) return;
-      if (event.key === "Escape") {
+      if (isImeComposing(event)) return;
+      if (isNonImeKey(event, "Escape")) {
         event.preventDefault();
         event.stopPropagation();
         setAddressDraft(currentUrl);
@@ -510,7 +515,7 @@ export function BrowserView({
       }
       if (
         onOpenInNewTab === null ||
-        event.key !== "Enter" ||
+        !isNonImeKey(event, "Enter") ||
         event.shiftKey ||
         event.ctrlKey
       ) {
@@ -593,7 +598,10 @@ export function BrowserView({
 
   const handleFindQueryChange = useCallback(
     (rawQuery: string) => {
-      const query = rawQuery.slice(0, BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH);
+      const query = sliceUtf16Head(
+        rawQuery,
+        BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH,
+      );
       setFindQuery(query);
       if (query.length === 0) {
         clearFind();
@@ -631,12 +639,21 @@ export function BrowserView({
 
   useAppCommandHandler("browser.find", handleOpenFind, 100);
 
+  const [forcedFindCloseCount, setForcedFindCloseCount] = useState(0);
+  const handledForcedFindCloseCountRef = useRef(0);
+  if (isFindOpen && !canFindInPage) {
+    setIsFindOpen(false);
+    setFindMatches(null);
+    setForcedFindCloseCount((count) => count + 1);
+  }
   useEffect(() => {
-    if (isFindOpen && !canFindInPage) {
-      setIsFindOpen(false);
-      clearFind();
-    }
-  }, [canFindInPage, clearFind, isFindOpen]);
+    if (forcedFindCloseCount === handledForcedFindCloseCountRef.current) return;
+    handledForcedFindCloseCountRef.current = forcedFindCloseCount;
+    desktopBrowser?.stopFindInPage?.({
+      tabId: viewId,
+      action: "clearSelection",
+    });
+  }, [desktopBrowser, forcedFindCloseCount, viewId]);
   useAppCommandHandler(
     "browser.reload",
     () => {

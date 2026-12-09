@@ -229,7 +229,7 @@ describe("experimental_useBrowserViews", () => {
         views.onOpenTab((request) => {
           received.push(request);
         }),
-      [views],
+      [received, views],
     );
     return null;
   }
@@ -242,11 +242,26 @@ describe("experimental_useBrowserViews", () => {
       </PluginSurface>,
     );
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://one.example/" });
-      browser.emitScopedOpenTab({ tabId: "plugin-view:acme:inbox.t2", url: "https://two.example/" });
-      browser.emitScopedOpenTab({ tabId: "plugin-view:acme-two:inbox", url: "https://other.example/" });
-      browser.emitScopedOpenTab({ tabId: "plugin-view:other:inbox", url: "https://other.example/" });
-      browser.emitScopedOpenTab({ tabId: "browser:abc:none", url: "https://panel.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://one.example/",
+      });
+      browser.emitScopedOpenTab({
+        tabId: "plugin-view:acme:inbox.t2",
+        url: "https://two.example/",
+      });
+      browser.emitScopedOpenTab({
+        tabId: "plugin-view:acme-two:inbox",
+        url: "https://other.example/",
+      });
+      browser.emitScopedOpenTab({
+        tabId: "plugin-view:other:inbox",
+        url: "https://other.example/",
+      });
+      browser.emitScopedOpenTab({
+        tabId: "browser:abc:none",
+        url: "https://panel.example/",
+      });
     });
     expect(received).toEqual([
       { viewKey: "inbox", url: "https://one.example/" },
@@ -265,10 +280,15 @@ describe("experimental_useBrowserViews", () => {
     );
     await waitFor(() => expect(browser.attachments()).toHaveLength(1));
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://link.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://link.example/",
+      });
     });
     expect(openUrl).not.toHaveBeenCalled();
-    expect(received).toEqual([{ viewKey: "inbox", url: "https://link.example/" }]);
+    expect(received).toEqual([
+      { viewKey: "inbox", url: "https://link.example/" },
+    ]);
   });
 
   it("still calls a view's own onOpenTab alongside the listener", async () => {
@@ -282,7 +302,10 @@ describe("experimental_useBrowserViews", () => {
     );
     await waitFor(() => expect(browser.attachments()).toHaveLength(1));
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://link.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://link.example/",
+      });
     });
     expect(onOpenTab.mock.calls).toEqual([[{ url: "https://link.example/" }]]);
     expect(received).toHaveLength(1);
@@ -319,7 +342,10 @@ describe("experimental_useBrowserViews", () => {
     );
     act(() => stopFirst());
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://link.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://link.example/",
+      });
     });
     expect(received).toEqual(["second"]);
     act(() => stopSecond());
@@ -343,7 +369,10 @@ describe("experimental_useBrowserViews", () => {
     );
     act(() => stops[0]?.());
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://link.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://link.example/",
+      });
     });
     expect(received).toEqual(["hit"]);
     act(() => stops[1]?.());
@@ -365,7 +394,10 @@ describe("experimental_useBrowserViews", () => {
     );
     act(() => clearPluginOpenTabListeners("acme"));
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://link.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://link.example/",
+      });
     });
     expect(received).toEqual([]);
   });
@@ -382,7 +414,10 @@ describe("experimental_useBrowserViews", () => {
     await waitFor(() => expect(browser.attachments()).toHaveLength(1));
     rerender(<PluginSurface openUrl={openUrl}>{view()}</PluginSurface>);
     act(() => {
-      browser.emitScopedOpenTab({ tabId: VIEW_ID, url: "https://link.example/" });
+      browser.emitScopedOpenTab({
+        tabId: VIEW_ID,
+        url: "https://link.example/",
+      });
     });
     expect(received).toEqual([]);
     expect(openUrl.mock.calls).toEqual([[{ url: "https://link.example/" }]]);

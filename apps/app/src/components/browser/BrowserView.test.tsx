@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { BbDesktopBrowserState } from "@bb/desktop-contract";
 import { defaultAppSettings } from "@bb/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -37,17 +37,20 @@ vi.mock("@/hooks/queries/system-queries", () => ({
 }));
 
 const VIEW_ID = "plugin-view:acme:inbox";
-let runner: AppCommandRunner | null = null;
+const harness: { runner: AppCommandRunner | null } = { runner: null };
 
 function CommandRunnerProbe() {
-  runner = useAppCommandRunner();
+  const runner = useAppCommandRunner();
+  useEffect(() => {
+    harness.runner = runner;
+  }, [runner]);
   return null;
 }
 
 function runCommand(command: "browser.find" | "browser.focusLocation") {
   let handled = false;
   act(() => {
-    handled = runner?.dispatch(command, null) ?? false;
+    handled = harness.runner?.dispatch(command, null) ?? false;
   });
   return handled;
 }
@@ -128,7 +131,7 @@ function pageState(
 
 afterEach(() => {
   cleanup();
-  runner = null;
+  harness.runner = null;
   resetBrowserViewPersistence();
   resetBrowserViewMountsForTest();
   window.localStorage.clear();

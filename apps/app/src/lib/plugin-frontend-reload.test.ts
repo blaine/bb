@@ -767,10 +767,16 @@ describe("reconcilePluginFrontends", () => {
     const deps = makeDeps([candidate("hello", "v1")]);
     await reconcilePluginFrontends(state, deps);
     expect(deps.clearPluginOpenTabListeners).not.toHaveBeenCalled();
-    deps.fetchCandidates.mockResolvedValue([candidate("hello", "v2")]);
+    deps.fetchCandidates.mockResolvedValue({
+      candidates: [candidate("hello", "v2")],
+      startingPluginIds: [],
+    });
     await reconcilePluginFrontends(state, deps);
     expect(deps.clearPluginOpenTabListeners).toHaveBeenCalledWith("hello");
-    deps.fetchCandidates.mockResolvedValue([]);
+    deps.fetchCandidates.mockResolvedValue({
+      candidates: [],
+      startingPluginIds: [],
+    });
     await reconcilePluginFrontends(state, deps);
     expect(deps.clearPluginOpenTabListeners).toHaveBeenCalledTimes(2);
   });
@@ -779,10 +785,16 @@ describe("reconcilePluginFrontends", () => {
     const state = createPluginFrontendReconcileState();
     const deps = makeDeps([candidate("hello", "v1")]);
     await reconcilePluginFrontends(state, deps);
-    deps.fetchCandidates.mockResolvedValue([candidate("hello", "v2")]);
+    deps.fetchCandidates.mockResolvedValue({
+      candidates: [candidate("hello", "v2")],
+      startingPluginIds: [],
+    });
     await reconcilePluginFrontends(state, deps);
     expect(deps.closePluginBrowserViews).not.toHaveBeenCalled();
-    deps.fetchCandidates.mockResolvedValue([]);
+    deps.fetchCandidates.mockResolvedValue({
+      candidates: [],
+      startingPluginIds: [],
+    });
     await reconcilePluginFrontends(state, deps);
     expect(deps.closePluginBrowserViews).toHaveBeenCalledTimes(1);
     expect(deps.closePluginBrowserViews).toHaveBeenCalledWith("hello");

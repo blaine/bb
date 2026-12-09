@@ -1,6 +1,7 @@
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import type { ExperimentalBrowserViewProps } from "@get-bb/plugin-sdk";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { useLatestRef } from "@bb/shared-ui/hooks/use-latest-ref";
 import { getDesktopBrowserApi } from "@/lib/bb-desktop";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { hasPluginOpenTabListener } from "./pluginOpenTabListeners";
@@ -60,15 +61,13 @@ function PluginBrowserViewForKey({
         : createBrowserViewVisibilityCoordinator(desktopBrowser),
     [desktopBrowser],
   );
-  const onNavigateRef = useRef(onNavigate);
-  onNavigateRef.current = onNavigate;
-  const onOpenTabRef = useRef(onOpenTab);
-  onOpenTabRef.current = onOpenTab;
+  const onNavigateRef = useLatestRef(onNavigate);
+  const onOpenTabRef = useLatestRef(onOpenTab);
   const handleNavigate = useCallback(
     ({ url: liveUrl, title }: BrowserViewNavigation) => {
       onNavigateRef.current?.({ url: liveUrl, title });
     },
-    [],
+    [onNavigateRef],
   );
   const handleOpenTab = useCallback(
     (request: BrowserViewOpenTabRequest) => {
@@ -80,7 +79,7 @@ function PluginBrowserViewForKey({
       if (hasPluginOpenTabListener(pluginId)) return;
       navigation.openUrl({ url: request.url });
     },
-    [navigation, pluginId],
+    [navigation, onOpenTabRef, pluginId],
   );
   const shouldAttachExistingOnly = useCallback(() => false, []);
   const isKeyValid = isValidPluginBrowserViewKey(viewKey);

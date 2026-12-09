@@ -5,7 +5,9 @@ import {
   pluginBrowserViewOwnerId,
 } from "@/components/browser/plugin-browser-view-ids";
 
-type OpenTabListener = (request: ExperimentalBrowserViewsOpenTabRequest) => void;
+type OpenTabListener = (
+  request: ExperimentalBrowserViewsOpenTabRequest,
+) => void;
 
 interface Registration {
   listener: OpenTabListener;
@@ -29,7 +31,8 @@ function dispatch({ tabId, url }: { tabId: string; url: string }): void {
     const viewKey = viewKeyForPlugin(pluginId, tabId);
     if (viewKey === null) continue;
     for (const registration of [...registrations]) {
-      if (registrations.has(registration)) registration.listener({ viewKey, url });
+      if (registrations.has(registration))
+        registration.listener({ viewKey, url });
     }
   }
 }
